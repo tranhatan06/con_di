@@ -1,133 +1,251 @@
+#pragma once
 #include "Node.h"
 #include <iostream>
 #include <stdexcept>
+#include <queue> // For level-order traversal
+
 using namespace std;
 
+// Custom exception for BST operations
+class BSTException : public runtime_error
+{
+public:
+    explicit BSTException(const string &message) : runtime_error(message) {}
+};
+
 template <typename T>
-struct BinarySearchTree {
-    TreeNode<T>* root = nullptr;
+struct CustomBinarySearchTree
+{
+    BinaryTreeNode<T> *rootNode = nullptr;
 
-    void addValue(T value) {
-        if (root == nullptr) {
-            root = new TreeNode<T>;
-            root->value = value;
+    // Private helper for adding a value (recursive)
+    BinaryTreeNode<T> *insertValueRecursive(BinaryTreeNode<T> *node, T val)
+    {
+        if (node == nullptr)
+        {
+            return new BinaryTreeNode<T>(val);
         }
-        else {
-            TreeNode<T>* foundNode = search(value, root);
-            if (foundNode->value == value) {
-                throw runtime_error("Duplicate value not allowed in BST");
-            }
-            TreeNode<T>* newNode = new TreeNode<T>;
-            newNode->value = value;
-            if (foundNode->value < value) {
-                foundNode->right = newNode;
-            }
-            else {
-                foundNode->left = newNode;
-            }
+        if (val < node->value)
+        {
+            node->left = insertValueRecursive(node->left, val);
+        }
+        else if (val > node->value)
+        {
+            node->right = insertValueRecursive(node->right, val);
+        }
+        else
+        {
+            // Value already exists, throw an exception
+            throw BSTException("Duplicate value not allowed in BST: " + to_string(val));
+        }
+        return node;
+    }
+
+    // Public method to add a single value
+    void addValue(T val)
+    {
+        try
+        {
+            rootNode = insertValueRecursive(rootNode, val);
+        }
+        catch (const BSTException &e)
+        {
+            // Re-throw or handle as needed
+            throw;
         }
     }
 
-    void addValues(T* value, int size) {
-        if (!value) throw invalid_argument("Input array is null");
-        for (int i = 0; i < size; i++) addValue(value[i]);
+    // Public method to add multiple values from an array
+    void addMultipleValues(const T *values, int size)
+    {
+        if (!values)
+            throw invalid_argument("Input array for addMultipleValues is null");
+        for (int i = 0; i < size; i++)
+        {
+            addValue(values[i]);
+        }
     }
 
-    TreeNode<T>* search(T value, TreeNode<T>* curNode) {
-        if (!curNode) throw runtime_error("Search on null node!");
-        if (value > curNode->value) {
-            if (curNode->right != nullptr) {
-                return search(value, curNode->right);
-            }
-        }
-        else if (value < curNode->value) {
-            if (curNode->left != nullptr) {
-                return search(value, curNode->left);
-            }
-        }
-        return curNode;
-    }
-
-    TreeNode<T>* search(T value) {
-        if (!root) throw runtime_error("Tree is empty");
-        TreeNode<T>* node = search(value, root);
-        if (node != nullptr && node->value == value) {
+    // Private helper for searching a value (recursive)
+    BinaryTreeNode<T> *findNodeRecursive(BinaryTreeNode<T> *node, T val) const
+    {
+        if (node == nullptr || node->value == val)
+        {
             return node;
         }
-        throw runtime_error("Value not found in BST");
+        if (val < node->value)
+        {
+            return findNodeRecursive(node->left, val);
+        }
+        else
+        {
+            return findNodeRecursive(node->right, val);
+        }
     }
 
-    void clear(TreeNode<T>* node) {
-        if (node == nullptr) return;
-        clear(node->left);
-        clear(node->right);
+    // Public method to search for a value (iterative version)
+    BinaryTreeNode<T> *findNodeIterative(T val) const
+    {
+        BinaryTreeNode<T> *current = rootNode;
+        while (current != nullptr)
+        {
+            if (val == current->value)
+            {
+                return current;
+            }
+            else if (val < current->value)
+            {
+                current = current->left;
+            }
+            else
+            {
+                current = current->right;
+            }
+        }
+        return nullptr; // Value not found
+    }
+
+    // Private helper for clearing the tree (post-order traversal)
+    void clearTreeRecursive(BinaryTreeNode<T> *node)
+    {
+        if (node == nullptr)
+            return;
+        clearTreeRecursive(node->left);
+        clearTreeRecursive(node->right);
         delete node;
     }
 
-    void clear() {
-        clear(root);
-        root = nullptr;
+    // Public method to clear the entire tree
+    void clearTree()
+    {
+        clearTreeRecursive(rootNode);
+        rootNode = nullptr;
     }
 
-    bool has(T v) {
-        try {
-            return search(v) != nullptr;
+    // Check if a value exists in the tree
+    bool containsValue(T val) const
+    {
+        return findNodeIterative(val) != nullptr;
+    }
+
+    // Private helper to find the minimum value node in a subtree
+    BinaryTreeNode<T> *findMinNode(BinaryTreeNode<T> *node) const
+    {
+        BinaryTreeNode<T> *current = node;
+        while (current && current->left != nullptr)
+        {
+            current = current->left;
         }
-        catch (...) {
-            return false;
+        return current;
+    }
+
+    // Private helper for removing a value (recursive)
+    BinaryTreeNode<T> *removeValueRecursive(BinaryTreeNode<T> *node, T val)
+    {
+        if (node == nullptr)
+        {
+            throw BSTException("Value not found in BST for removal: " + to_string(val));
+        }
+
+        if (val < node->value)
+        {
+            node->left = removeValueRecursive(node->left, val);
+        }
+        else if (val > node->value)
+        {
+            node->right = removeValueRecursive(node->right, val);
+        }
+        else
+        { // Node to be deleted found
+            // Case 1: No child or one child
+            if (node->left == nullptr)
+            {
+                BinaryTreeNode<T> *temp = node->right;
+                delete node;
+                return temp;
+            }
+            else if (node->right == nullptr)
+            {
+                BinaryTreeNode<T> *temp = node->left;
+                delete node;
+                return temp;
+            }
+
+            // Case 2: Two children
+            // Find in-order successor (smallest in right subtree)
+            BinaryTreeNode<T> *temp = findMinNode(node->right);
+            node->value = temp->value;                                    // Copy successor's data to this node
+            node->right = removeValueRecursive(node->right, temp->value); // Delete the successor
+        }
+        return node;
+    }
+
+    // Public method to remove a value
+    void removeValue(T val)
+    {
+        try
+        {
+            rootNode = removeValueRecursive(rootNode, val);
+        }
+        catch (const BSTException &e)
+        {
+            // Re-throw or handle as needed
+            throw;
         }
     }
 
-    void removeValue(T v) {
-        if (!root) throw runtime_error("Tree is empty");
-        root = removeValue(root, v);
-    }
-
-    TreeNode<T>* removeValue(TreeNode<T>* node, T v) {
-        if (!node) throw runtime_error("Value not found in BST");
-
-        if (v < node->value) {
-            node->left = removeValue(node->left, v);
-            return node;
-        }
-        else if (v > node->value) {
-            node->right = removeValue(node->right, v);
-            return node;
-        }
-
-        // Found node
-        if (!node->left && !node->right) {
-            delete node;
-            return nullptr;
-        }
-
-        if (!node->left) {
-            TreeNode<T>* temp = node->right;
-            delete node;
-            return temp;
-        }
-
-        if (!node->right) {
-            TreeNode<T>* temp = node->left;
-            delete node;
-            return temp;
-        }
-
-        // 2 con
-        TreeNode<T>* right = node->right;
-        TreeNode<T>* leftMost = right;
-        while (leftMost->left) leftMost = leftMost->left;
-
-        leftMost->left = node->left;
-
-        delete node;
-        return right;
-    }
-
-    void printInOrder(TreeNode<T>* node) {
-        if (!node) return;
-        printInOrder(node->left);
+    // In-order traversal (Left-Root-Right)
+    void printInOrderTraversal(BinaryTreeNode<T> *node) const
+    {
+        if (node == nullptr)
+            return;
+        printInOrderTraversal(node->left);
         cout << node->value << " ";
-        printInOrder(node->right);
+        printInOrderTraversal(node->right);
+    }
+
+    // Pre-order traversal (Root-Left-Right)
+    void printPreOrderTraversal(BinaryTreeNode<T> *node) const
+    {
+        if (node == nullptr)
+            return;
+        cout << node->value << " ";
+        printPreOrderTraversal(node->left);
+        printPreOrderTraversal(node->right);
+    }
+
+    // Post-order traversal (Left-Right-Root)
+    void printPostOrderTraversal(BinaryTreeNode<T> *node) const
+    {
+        if (node == nullptr)
+            return;
+        printPostOrderTraversal(node->left);
+        printPostOrderTraversal(node->right);
+        cout << node->value << " ";
+    }
+
+    // Level-order traversal (Breadth-First Search)
+    void printLevelOrderTraversal() const
+    {
+        if (rootNode == nullptr)
+            return;
+        queue<BinaryTreeNode<T> *> q;
+        q.push(rootNode);
+
+        while (!q.empty())
+        {
+            BinaryTreeNode<T> *current = q.front();
+            q.pop();
+            cout << current->value << " ";
+
+            if (current->left != nullptr)
+            {
+                q.push(current->left);
+            }
+            if (current->right != nullptr)
+            {
+                q.push(current->right);
+            }
+        }
     }
 };

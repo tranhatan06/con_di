@@ -1,34 +1,39 @@
 #pragma once
 #include <iostream>
 
-//For linked list
+// For custom singly linked list
 template <typename T>
-struct Node {
-    T data;           
-    Node<T>* next;    
-
-    Node() : data(T()), next(nullptr) {}
-
-    Node(const T& value) : data(value), next(nullptr) {}
-};
-//For Double linked list
-template <typename T>
-struct DNode {
+struct SinglyLinkedNode
+{
     T data;
-    DNode<T>* prev;
-    DNode<T>* next;
+    SinglyLinkedNode<T> *next;
 
-    DNode(const T& value) : data(value), prev(nullptr), next(nullptr) {}
+    SinglyLinkedNode() : data(T()), next(nullptr) {}
+    SinglyLinkedNode(const T &value) : data(value), next(nullptr) {}
+    SinglyLinkedNode(const T &value, SinglyLinkedNode<T> *nextNode) : data(value), next(nextNode) {}
 };
 
-//For binary search tree
+// For custom doubly linked list
 template <typename T>
-struct TreeNode {
-    T value;
-    TreeNode<T>* left;
-    TreeNode<T>* right;
+struct DoublyLinkedNode
+{
+    T data;
+    DoublyLinkedNode<T> *prev;
+    DoublyLinkedNode<T> *next;
 
-    TreeNode() : value(T()), left(nullptr), right(nullptr) {}
-    TreeNode(const T& value) : value(value), left(nullptr), right(nullptr) {}
+    DoublyLinkedNode(const T &value) : data(value), prev(nullptr), next(nullptr) {}
+    DoublyLinkedNode(const T &value, DoublyLinkedNode<T> *prevNode, DoublyLinkedNode<T> *nextNode)
+        : data(value), prev(prevNode), next(nextNode) {}
 };
 
+// For custom binary search tree
+template <typename T>
+struct BinaryTreeNode
+{
+    T value;
+    BinaryTreeNode<T> *left;
+    BinaryTreeNode<T> *right;
+
+    BinaryTreeNode() : value(T()), left(nullptr), right(nullptr) {}
+    BinaryTreeNode(const T &val) : value(val), left(nullptr), right(nullptr) {}
+};

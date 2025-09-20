@@ -1,401 +1,584 @@
 ﻿#pragma once
 #include "Node.h"
 #include <iostream>
+#include <stdexcept> // For out_of_range
+
 using namespace std;
 
 template <typename T>
-struct SinglyLinkedList {
-	Node<T>* Head = nullptr;
-	Node<T>* Tail = nullptr;
+struct CustomSinglyLinkedList
+{
+	SinglyLinkedNode<T> *headPtr = nullptr;
+	SinglyLinkedNode<T> *tailPtr = nullptr;
+	int currentSize = 0; // Added to track size efficiently
 
-	// Lấy giá trị tại index
-	T getValue(int ind) {
-		Node<T>* curNode = Head;
-		for (int i = 0; i < ind; i++) {
-			if (!curNode) throw out_of_range("Index out of range");
-			curNode = curNode->next;
+	// Retrieve value at a specific index
+	T retrieveValueAtIndex(int index)
+	{
+		if (index < 0 || index >= currentSize)
+		{
+			throw out_of_range("retrieveValueAtIndex(): Index out of bounds.");
 		}
-		return curNode->data;
+		SinglyLinkedNode<T> *currentNode = headPtr;
+		for (int i = 0; i < index; i++)
+		{
+			currentNode = currentNode->next;
+		}
+		return currentNode->data;
 	}
 
-	// Thêm node vào cuối
-	void add(const T& v) {
-		Node<T>* newNode = new Node<T>(v);
-		if (!Head) {
-			Head = Tail = newNode;
+	// Add a node to the end of the list
+	void append(const T &val)
+	{
+		SinglyLinkedNode<T> *newNode = new SinglyLinkedNode<T>(val);
+		if (!headPtr)
+		{
+			headPtr = tailPtr = newNode;
 		}
-		else {
-			Tail->next = newNode;
-			Tail = newNode;
+		else
+		{
+			tailPtr->next = newNode;
+			tailPtr = newNode;
 		}
+		currentSize++;
 	}
 
-	// Chèn vào vị trí index
-	void insert(const T& v, int ind) {
-		if (ind == 0) {
-			insertHead(v);
+	// Insert a node at a specific index
+	void insertAtPosition(const T &val, int index)
+	{
+		if (index < 0 || index > currentSize)
+		{
+			throw out_of_range("insertAtPosition(): Index out of bounds.");
+		}
+		if (index == 0)
+		{
+			prepend(val);
+			return;
+		}
+		if (index == currentSize)
+		{
+			append(val);
 			return;
 		}
 
-		Node<T>* cur = Head;
-		for (int i = 0; cur && i < ind - 1; i++) {
-			cur = cur->next;
+		SinglyLinkedNode<T> *current = headPtr;
+		for (int i = 0; i < index - 1; i++)
+		{
+			current = current->next;
 		}
-		if (!cur) throw out_of_range("Index out of range");
-
-		Node<T>* newNode = new Node<T>(v);
-		newNode->next = cur->next;
-		cur->next = newNode;
-		if (newNode->next == nullptr) Tail = newNode;
+		SinglyLinkedNode<T> *newNode = new SinglyLinkedNode<T>(val, current->next);
+		current->next = newNode;
+		currentSize++;
 	}
 
-	// In danh sách
-	void print() {
-		Node<T>* curNode = Head;
-		while (curNode) {
-			cout << curNode->data << ", ";
-			curNode = curNode->next;
+	// Print all elements in the list
+	void displayList()
+	{
+		SinglyLinkedNode<T> *currentNode = headPtr;
+		while (currentNode)
+		{
+			cout << currentNode->data << " -> ";
+			currentNode = currentNode->next;
 		}
-		cout << "\n";
+		cout << "nullptr\n";
 	}
 
-	// --- Homework functions ---
+	// --- Homework functions (re-implemented/renamed) ---
 
-	int getSize() {
-		int size = 0;
-		Node<T>* curNode = Head;
-		while (curNode) {
-			size++;
-			curNode = curNode->next;
-		}
-		return size;
+	int getCurrentSize() const
+	{
+		return currentSize;
 	}
 
-	void removeAt(int ind) {
-		if (!Head) return;
+	void removeAtPosition(int index)
+	{
+		if (index < 0 || index >= currentSize)
+		{
+			throw out_of_range("removeAtPosition(): Index out of bounds.");
+		}
+		if (!headPtr)
+			return;
 
-		if (ind == 0) {
-			Node<T>* temp = Head;
-			Head = Head->next;
-			if (!Head) Tail = nullptr;
+		if (index == 0)
+		{
+			SinglyLinkedNode<T> *temp = headPtr;
+			headPtr = headPtr->next;
+			if (!headPtr)
+				tailPtr = nullptr; // List became empty
 			delete temp;
+		}
+		else
+		{
+			SinglyLinkedNode<T> *current = headPtr;
+			for (int i = 0; i < index - 1; i++)
+			{
+				current = current->next;
+			}
+			SinglyLinkedNode<T> *temp = current->next;
+			current->next = temp->next;
+			if (temp == tailPtr)
+				tailPtr = current; // Removed tail
+			delete temp;
+		}
+		currentSize--;
+	}
+
+	void removeAllOccurrences(const T &val)
+	{
+		// Remove from head
+		while (headPtr && headPtr->data == val)
+		{
+			SinglyLinkedNode<T> *temp = headPtr;
+			headPtr = headPtr->next;
+			delete temp;
+			currentSize--;
+		}
+		if (!headPtr)
+		{ // List became empty
+			tailPtr = nullptr;
 			return;
 		}
 
-		Node<T>* cur = Head;
-		for (int i = 0; cur && cur->next; i++) {
-			if (i == ind - 1) {
-				Node<T>* temp = cur->next;
-				cur->next = temp->next;
-				if (temp == Tail) Tail = cur;
+		SinglyLinkedNode<T> *current = headPtr;
+		while (current && current->next)
+		{
+			if (current->next->data == val)
+			{
+				SinglyLinkedNode<T> *temp = current->next;
+				current->next = temp->next;
+				if (temp == tailPtr)
+					tailPtr = current; // Removed tail
 				delete temp;
-				return;
+				currentSize--;
 			}
-			cur = cur->next;
+			else
+			{
+				current = current->next;
+			}
 		}
 	}
 
-	void removeAll(const T& v) {
-		while (Head && Head->data == v) {
-			Node<T>* temp = Head;
-			Head = Head->next;
+	void addRange(const T *values, int count)
+	{
+		if (!values || count <= 0)
+			return;
+		for (int i = 0; i < count; i++)
+		{
+			append(values[i]);
+		}
+	}
+
+	void clearList()
+	{
+		SinglyLinkedNode<T> *current = headPtr;
+		while (current)
+		{
+			SinglyLinkedNode<T> *temp = current;
+			current = current->next;
 			delete temp;
 		}
+		headPtr = tailPtr = nullptr;
+		currentSize = 0;
+	}
 
-		Node<T>* cur = Head;
-		while (cur && cur->next) {
-			if (cur->next->data == v) {
-				Node<T>* temp = cur->next;
-				cur->next = temp->next;
-				if (temp == Tail) Tail = cur;
-				delete temp;
-			}
-			else {
-				cur = cur->next;
-			}
+	SinglyLinkedNode<T> *getNodeReference(int index)
+	{
+		if (index < 0 || index >= currentSize)
+		{
+			throw out_of_range("getNodeReference(): Index out of bounds.");
+		}
+		SinglyLinkedNode<T> *current = headPtr;
+		for (int i = 0; i < index; i++)
+		{
+			current = current->next;
+		}
+		return current;
+	}
+
+	void insertAfterNode(const T &val, SinglyLinkedNode<T> *targetNode)
+	{
+		if (!targetNode)
+		{
+			throw invalid_argument("insertAfterNode(): Target node cannot be null.");
+		}
+		SinglyLinkedNode<T> *newNode = new SinglyLinkedNode<T>(val, targetNode->next);
+		targetNode->next = newNode;
+		if (newNode->next == nullptr)
+			tailPtr = newNode; // New node is the new tail
+		currentSize++;
+	}
+
+	void removeSpecificNode(SinglyLinkedNode<T> *targetNode)
+	{
+		if (!headPtr || !targetNode)
+			return;
+
+		if (targetNode == headPtr)
+		{
+			headPtr = headPtr->next;
+			if (tailPtr == targetNode)
+				tailPtr = headPtr; // If it was the only node
+			delete targetNode;
+			currentSize--;
+			return;
+		}
+
+		SinglyLinkedNode<T> *current = headPtr;
+		while (current && current->next != targetNode)
+		{
+			current = current->next;
+		}
+
+		if (current && current->next == targetNode)
+		{
+			current->next = targetNode->next;
+			if (targetNode == tailPtr)
+				tailPtr = current; // Removed tail
+			delete targetNode;
+			currentSize--;
 		}
 	}
 
-	void addRange(const T* vs, int n) {
-		for (int i = 0; i < n; i++) {
-			add(vs[i]);
-		}
+	void prepend(const T &val)
+	{
+		SinglyLinkedNode<T> *newNode = new SinglyLinkedNode<T>(val, headPtr);
+		headPtr = newNode;
+		if (!tailPtr)
+			tailPtr = headPtr; // If list was empty
+		currentSize++;
 	}
 
-	void clear() {
-			Node<T>* cur = Head;
-			while (cur) {
-				Node<T>* temp = cur;
-				cur = cur->next;
-				delete temp;
-			}
-			Head = Tail = nullptr;
+	void appendToTail(const T &val)
+	{				 // Renamed from insertTail to appendToTail for clarity
+		append(val); // Re-use existing append logic
 	}
 
-		Node<T>* getNode(int ind) {
-			int curInd = 0;
-			Node<T>* cur = Head;
-			while (cur && curInd < ind) {
-				cur = cur->next;
-				curInd++;
-			}
-			if (!cur) throw out_of_range("Index out of range");
-			return cur;
+	// New utility function: Check if list contains a value
+	bool contains(const T &val) const
+	{
+		SinglyLinkedNode<T> *current = headPtr;
+		while (current)
+		{
+			if (current->data == val)
+				return true;
+			current = current->next;
 		}
-
-		void insert(const T & v, Node<T>*varNode) {
-			if (!varNode) return;
-			Node<T>* newNode = new Node<T>(v);
-			newNode->next = varNode->next;
-			varNode->next = newNode;
-			if (newNode->next == nullptr) Tail = newNode;
-		}
-
-		void remove(Node<T>*varNode) {
-			if (!Head || !varNode) return;
-
-			if (varNode == Head) {
-				Head = Head->next;
-				if (Tail == varNode) Tail = Head;
-				delete varNode;
-				return;
-			}
-
-			Node<T>* cur = Head;
-			while (cur && cur->next != varNode) {
-				cur = cur->next;
-			}
-
-			if (cur && cur->next == varNode) {
-				cur->next = varNode->next;
-				if (varNode == Tail) Tail = cur;
-				delete varNode;
-			}
-		}
-
-		void insertHead(const T & v) {
-			Node<T>* newNode = new Node<T>(v);
-			newNode->next = Head;
-			Head = newNode;
-			if (!Tail) Tail = Head;
-		}
-
-		void insertTail(const T & v){
-			Node<T>* newNode = new Node<T>(v);
-			if (!Head) {
-				Head = Tail = newNode;
-			}
-			else {
-				Tail->next = newNode;
-				Tail = newNode;
-			}
-		}
-	};
+		return false;
+	}
+};
 
 template <typename T>
+struct CustomDoublyLinkedList
+{
+	DoublyLinkedNode<T> *headPtr = nullptr;
+	DoublyLinkedNode<T> *tailPtr = nullptr;
+	int currentSize = 0; // Added to track size efficiently
 
-struct DoubleLinkedlist {
-	DNode<T>* Head = nullptr;
-	DNode<T>* Tail = nullptr;
-	
-	//kiểm tra rỗng 
-	bool isEmpty() {
-		return Head == nullptr;
-	}
-	int getSize() {
-		int size = 0;
-		DNode<T>* cur = Head;
-		while (cur) {
-			size++;
-			cur = cur->next;
-		}
-		return size;
-	}
-	// Lấy giá trị tại index
-	T getValue(int ind) {
-		DNode<T>* cur = Head;
-		if (ind < 0) throw out_of_range("Index out of range");
-		for (int i = 0; i < ind; i++) {
-			if (!cur) throw out_of_range("Index out of range");
-			cur = cur->next;
-		}
-		if (!cur) throw out_of_range("Index out of range");
-		return cur->data;
-	}
-	// Chèn node vào đầu
-	void insertHead(const T& value) {
-		DNode<T>* newNode = new DNode<T>(value);
-		if (!Head) { // danh sách rỗng
-			Head = Tail = newNode;
-		}
-		else {
-			newNode->next = Head;
-			Head->prev = newNode;
-			Head = newNode;
-		}
-	}
-	//Thêm node vào cuối
-	void add(const T& value) {
-		DNode <T>* newNode = new DNode<T>(value);
-		if (!Head) {
-			Head = Tail = newNode;
-		}
-		else {
-			Tail->next = newNode;
-			newNode->prev = Tail;
-			Tail = newNode;
-		}
-	}
-	//Chèn node vào cuối
-	void insertTail(const T& value) {
-		add(value);
+	// Check if the list is empty
+	bool isListEmpty() const
+	{
+		return headPtr == nullptr;
 	}
 
-	// Chèn vào vị trí index
-	void insert(const T& value, int index) {
-		if (index == 0) {
-			insertHead(value);
+	int getCurrentSize() const
+	{
+		return currentSize;
+	}
+
+	// Retrieve value at a specific index
+	T retrieveValueAtIndex(int index)
+	{
+		if (index < 0 || index >= currentSize)
+		{
+			throw out_of_range("retrieveValueAtIndex(): Index out of bounds.");
+		}
+		DoublyLinkedNode<T> *current = headPtr;
+		for (int i = 0; i < index; i++)
+		{
+			current = current->next;
+		}
+		return current->data;
+	}
+
+	// Insert a node at the beginning
+	void prepend(const T &value)
+	{
+		DoublyLinkedNode<T> *newNode = new DoublyLinkedNode<T>(value);
+		if (!headPtr)
+		{ // List is empty
+			headPtr = tailPtr = newNode;
+		}
+		else
+		{
+			newNode->next = headPtr;
+			headPtr->prev = newNode;
+			headPtr = newNode;
+		}
+		currentSize++;
+	}
+
+	// Add a node to the end
+	void append(const T &value)
+	{
+		DoublyLinkedNode<T> *newNode = new DoublyLinkedNode<T>(value);
+		if (!headPtr)
+		{
+			headPtr = tailPtr = newNode;
+		}
+		else
+		{
+			tailPtr->next = newNode;
+			newNode->prev = tailPtr;
+			tailPtr = newNode;
+		}
+		currentSize++;
+	}
+
+	// Insert a node at a specific index
+	void insertAtPosition(const T &value, int index)
+	{
+		if (index < 0 || index > currentSize)
+		{
+			throw out_of_range("insertAtPosition(): Index out of bounds.");
+		}
+		if (index == 0)
+		{
+			prepend(value);
 			return;
 		}
-		DNode<T>* cur = Head;
-		for (int i = 0; cur && i < index - 1; i++) {
-			cur = cur->next;
-		}
-		if (!cur) throw out_of_range("Index out of range");
-		DNode<T>* newNode = new DNode<T>(value);
-		newNode->next = cur->next;
-		newNode->prev = cur;
-		cur->next = newNode;
-		if (!(newNode->next)) Tail = newNode;
-		else newNode->next->prev = newNode;
-	}
-	// xóa node tại index
-	void removeAt(int index) {
-		if (!Head) return;
-		if (index < 0) throw out_of_range("Index out of range");
-		if (index == 0) {
-			DNode<T>* tmp = Head;
-			Head = Head->next;
-			if (Head) Head->prev = nullptr;
-			if (tmp == Tail) Tail = nullptr;
-			delete tmp;
+		if (index == currentSize)
+		{
+			append(value);
 			return;
 		}
-		DNode<T>* cur = Head;
-		for (int i = 0; cur && i < index; i++) {
-			cur = cur->next;
+
+		DoublyLinkedNode<T> *current = headPtr;
+		for (int i = 0; i < index; i++)
+		{ // Iterate to the node at 'index'
+			current = current->next;
 		}
-		if (!cur) throw out_of_range("Index out of range");
-		if (cur->prev) cur->prev->next = cur->next;
-		if (cur->next) cur->next->prev = cur->prev;
-		if (cur == Tail) Tail = cur->prev;
-		delete cur;
+		DoublyLinkedNode<T> *newNode = new DoublyLinkedNode<T>(value, current->prev, current);
+		current->prev->next = newNode;
+		current->prev = newNode;
+		currentSize++;
 	}
-	//xóa tất cả node có giá trị value
-	void removeAll(const T& value) {
-		while (Head && Head->data == value) {
-			DNode<T>* temp = Head;
-			Head = Head->next;
-			if (Head) Head->prev = nullptr;
-			delete temp;
+
+	// Remove node at a specific index
+	void removeAtPosition(int index)
+	{
+		if (index < 0 || index >= currentSize)
+		{
+			throw out_of_range("removeAtPosition(): Index out of bounds.");
 		}
-		DNode<T>* cur = Head;
-		while (cur) {
-			if (cur->data == value) {
-				DNode<T>* temp = cur;
-				if (cur->prev) cur->prev->next = cur->next;
-				if (cur->next) cur->next->prev = cur->prev;
-				if (cur == Tail) Tail = cur->prev;
-				cur = cur->next;
-				delete temp;
+		if (!headPtr)
+			return;
+
+		DoublyLinkedNode<T> *nodeToRemove;
+		if (index == 0)
+		{
+			nodeToRemove = headPtr;
+			headPtr = headPtr->next;
+			if (headPtr)
+				headPtr->prev = nullptr;
+			else
+				tailPtr = nullptr; // List became empty
+		}
+		else if (index == currentSize - 1)
+		{
+			nodeToRemove = tailPtr;
+			tailPtr = tailPtr->prev;
+			if (tailPtr)
+				tailPtr->next = nullptr;
+			else
+				headPtr = nullptr; // List became empty
+		}
+		else
+		{
+			nodeToRemove = headPtr;
+			for (int i = 0; i < index; i++)
+			{
+				nodeToRemove = nodeToRemove->next;
 			}
-			else {
-				cur = cur->next;
+			nodeToRemove->prev->next = nodeToRemove->next;
+			nodeToRemove->next->prev = nodeToRemove->prev;
+		}
+		delete nodeToRemove;
+		currentSize--;
+	}
+
+	// Remove all occurrences of a specific value
+	void removeAllOccurrences(const T &value)
+	{
+		DoublyLinkedNode<T> *current = headPtr;
+		while (current)
+		{
+			if (current->data == value)
+			{
+				DoublyLinkedNode<T> *nodeToDelete = current;
+				current = current->next; // Move to next before deleting
+
+				if (nodeToDelete == headPtr)
+				{
+					headPtr = nodeToDelete->next;
+					if (headPtr)
+						headPtr->prev = nullptr;
+				}
+				else if (nodeToDelete == tailPtr)
+				{
+					tailPtr = nodeToDelete->prev;
+					if (tailPtr)
+						tailPtr->next = nullptr;
+				}
+				else
+				{
+					nodeToDelete->prev->next = nodeToDelete->next;
+					nodeToDelete->next->prev = nodeToDelete->prev;
+				}
+				delete nodeToDelete;
+				currentSize--;
+			}
+			else
+			{
+				current = current->next;
 			}
 		}
+		if (currentSize == 0)
+		{ // Ensure head/tail are null if list is empty
+			headPtr = tailPtr = nullptr;
+		}
 	}
-	// Xóa node
-	void remove(DNode<T>* node) {
-		if (!node || !Head) return;
-		if (node == Head) {
-			DNode<T>* temp = Head;
-			Head = Head->next;
-			if (Head) Head->prev = nullptr;
-			if (temp == Tail) Tail = nullptr;
-			delete temp;
+
+	// Remove a specific node reference
+	void removeSpecificNode(DoublyLinkedNode<T> *nodeToRemove)
+	{
+		if (!nodeToRemove || !headPtr)
 			return;
+
+		if (nodeToRemove == headPtr)
+		{
+			headPtr = nodeToRemove->next;
+			if (headPtr)
+				headPtr->prev = nullptr;
+			else
+				tailPtr = nullptr; // List became empty
 		}
-		if (node == Tail) {
-			DNode<T>* temp = Tail;
-			Tail = Tail->prev;
-			if (Tail) Tail->next = nullptr;
-			if (temp == Head) Head = nullptr;
-			delete temp;
+		else if (nodeToRemove == tailPtr)
+		{
+			tailPtr = nodeToRemove->prev;
+			if (tailPtr)
+				tailPtr->next = nullptr;
+			else
+				headPtr = nullptr; // List became empty
+		}
+		else
+		{
+			nodeToRemove->prev->next = nodeToRemove->next;
+			nodeToRemove->next->prev = nodeToRemove->prev;
+		}
+		delete nodeToRemove;
+		currentSize--;
+	}
+
+	// Add a range of values
+	void addRange(const T *values, int count)
+	{
+		if (!values || count <= 0)
 			return;
+		for (int i = 0; i < count; i++)
+		{
+			append(values[i]);
 		}
-		if (node->prev) node->prev->next = node->next;
-		if (node->next) node->next->prev = node->prev;
-		delete node;
 	}
-	// Thêm nhiều node
 
-	void addRange(const T* vs, int n) {
-		for (int i = 0; i < n; i++) {
-			add(vs[i]);
-		}
-	}
-	// Xóa tất cả các node
-	void clear() {
-		DNode<T>* cur = Head;
-		while (cur) {
-			DNode<T>* temp = cur;
-			cur = cur->next;
+	// Clear all nodes from the list
+	void clearList()
+	{
+		DoublyLinkedNode<T> *current = headPtr;
+		while (current)
+		{
+			DoublyLinkedNode<T> *temp = current;
+			current = current->next;
 			delete temp;
 		}
-		Head = Tail = nullptr;
+		headPtr = tailPtr = nullptr;
+		currentSize = 0;
 	}
-	// Lấy node tại index
-	DNode<T>* getNode(int ind) {
-		if (ind < 0) throw out_of_range("Index out of range");
-		DNode<T>* cur = Head;
-		for (int i = 0; cur && i < ind; i++) {
-			cur = cur->next;
+
+	// Get node reference at index
+	DoublyLinkedNode<T> *getNodeReference(int index)
+	{
+		if (index < 0 || index >= currentSize)
+		{
+			throw out_of_range("getNodeReference(): Index out of bounds.");
+		}
+		DoublyLinkedNode<T> *current = headPtr;
+		for (int i = 0; i < index; i++)
+		{
+			current = current->next;
+		}
+		return current;
+	}
+
+	// Insert after a specific node
+	void insertAfterNode(const T &value, DoublyLinkedNode<T> *targetNode)
+	{
+		if (!targetNode)
+		{
+			throw invalid_argument("insertAfterNode(): Target node cannot be null.");
+		}
+		DoublyLinkedNode<T> *newNode = new DoublyLinkedNode<T>(value, targetNode, targetNode->next);
+		targetNode->next = newNode;
+		if (newNode->next)
+			newNode->next->prev = newNode;
+		else
+			tailPtr = newNode; // New node is the new tail
+		currentSize++;
+	}
+
+	// Insert before a specific node
+	void insertBeforeNode(const T &value, DoublyLinkedNode<T> *targetNode)
+	{
+		if (!targetNode)
+		{
+			throw invalid_argument("insertBeforeNode(): Target node cannot be null.");
+		}
+		DoublyLinkedNode<T> *newNode = new DoublyLinkedNode<T>(value, targetNode->prev, targetNode);
+		targetNode->prev = newNode;
+		if (newNode->prev)
+			newNode->prev->next = newNode;
+		else
+			headPtr = newNode; // New node is the new head
+		currentSize++;
+	}
+
+	void displayList()
+	{
+		DoublyLinkedNode<T> *current = headPtr;
+		while (current)
+		{
+			cout << current->data << " <-> ";
+			current = current->next;
+		}
+		cout << "nullptr\n";
+	}
+
+	// New utility function: Reverse the list
+	void reverseList()
+	{
+		DoublyLinkedNode<T> *current = headPtr;
+		DoublyLinkedNode<T> *temp = nullptr;
+
+		while (current)
+		{
+			temp = current->prev;
+			current->prev = current->next;
+			current->next = temp;
+			current = current->prev; // Move to the next node in the original list
 		}
 
-		if (!cur) throw out_of_range("Index out of range");
-		return cur;
+		// Swap head and tail
+		temp = headPtr;
+		headPtr = tailPtr;
+		tailPtr = temp;
 	}
-	// Chèn sau node
-	void insertAfter(const T& value, DNode<T>* node) {
-		if (!node) return;
-		DNode<T>* newNode = new DNode<T>(value);
-		newNode->next = node->next;
-		newNode->prev = node;
-		node->next = newNode;
-		if (newNode->next) newNode->next->prev = newNode;
-		else Tail = newNode;
-	}
-	// Chèn trước node
-	void insertBefore(const T& value, DNode<T>* node) {
-		if (!node) return;
-		DNode<T>* newNode = new DNode<T>(value);
-		newNode->next = node;
-
-		newNode->prev = node->prev;
-		if (newNode->prev)newNode->prev->next = newNode;
-		else {
-			Head = newNode;
-		}
-		node->prev = newNode;
-	}
-
-	void print() {
-		DNode<T>* cur = Head;
-		while (cur) {
-			cout << cur->data << ", ";
-			cur = cur->next;
-		}
-		cout << endl;
-	}
-
 };
